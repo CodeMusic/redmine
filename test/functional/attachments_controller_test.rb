@@ -487,6 +487,22 @@ class AttachmentsControllerTest < Redmine::ControllerTest
     assert_select 'h2 a', :text => "Feature request #2"
   end
 
+  def test_edit_all_should_render_cancel_link_with_valid_back_url
+    @request.session[:user_id] = 2
+    get(:edit_all, :params => {:object_type => 'issues', :object_id => '2', :back_url => '/issues/2'})
+    assert_response :success
+    assert_select 'a[href=?]', '/issues/2', :text => 'Cancel'
+  end
+
+  def test_edit_all_should_not_render_cancel_link_with_invalid_back_url
+    @request.session[:user_id] = 2
+    ['javascript:alert(1)', 'http://example.com/'].each do |back_url|
+      get(:edit_all, :params => {:object_type => 'issues', :object_id => '2', :back_url => back_url})
+      assert_response :success
+      assert_select 'a', :text => 'Cancel', :count => 0
+    end
+  end
+
   def test_edit_all_with_invalid_object_should_return_404
     get(
       :edit_all,
@@ -630,6 +646,38 @@ class AttachmentsControllerTest < Redmine::ControllerTest
       :params => {
         :object_type => 'journals',
         :object_id => '3'
+      }
+    )
+    assert_response :forbidden
+  end
+
+  def test_download_all_should_require_attachment_visibility
+    set_tmp_attachments_directory
+    Role.non_member.remove_permission! :view_files
+
+    a = Attachment.new(
+      :container => Project.find(1),
+      :file => uploaded_test_file("testfile.txt", "text/plain"),
+      :author => User.find(1)
+    )
+    assert a.save
+
+    @request.session[:user_id] = 7
+    User.current = User.find(7)
+
+    get(
+      :download,
+      :params => {
+        :id => a.id
+      }
+    )
+    assert_response :forbidden
+
+    get(
+      :download_all,
+      :params => {
+        :object_type => 'projects',
+        :object_id => '1'
       }
     )
     assert_response :forbidden

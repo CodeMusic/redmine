@@ -79,7 +79,7 @@ module Redmine
           cmd_args = %w|branch --no-color --verbose --no-abbrev|
           git_cmd(cmd_args) do |io|
             io.each_line do |line|
-              branch_rev = line.match('\s*(\*?)\s*(.*?)\s*([0-9a-f]{40}).*$')
+              branch_rev = line.match('\s*(\*?)\s*(.*?)\s+([0-9a-f]{40}).*$')
               next unless branch_rev
 
               bran = GitBranch.new(scm_iconv('UTF-8', @path_encoding, branch_rev[2]))
@@ -357,6 +357,11 @@ module Redmine
               diff << line
             end
           end
+          # "git show" of Git 2.55.0 prints the commit header even when the
+          # given path is not modified by the commit. Discard such output so
+          # that an empty diff is returned as with the other versions.
+          return [] if !path.empty? && diff.none? {|line| line.start_with?('diff --')}
+
           diff
         rescue ScmCommandAborted
           nil

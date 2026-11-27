@@ -84,7 +84,9 @@ class Project < ApplicationRecord
   validates_format_of :identifier, :with => /\A(?!\d+$)[a-z0-9\-_]*\z/,
                       :if => proc {|p| p.identifier_changed?}
   # reserved words
-  validates_exclusion_of :identifier, :in => %w(new)
+  validates_exclusion_of :identifier,
+                         :in => %w(new autocomplete bulk_destroy),
+                         :if => -> { new_record? || will_save_change_to_identifier? }
   validate :validate_parent
 
   after_update :update_versions_from_hierarchy_change,
@@ -206,9 +208,10 @@ class Project < ApplicationRecord
       base_statement
     else
       statement_by_role = {}
+      oauth_scope = user.oauth_scope
       unless options[:member]
         role = user.builtin_role
-        if role.allowed_to?(permission)
+        if role.allowed_to?(permission, oauth_scope)
           s = "#{Project.table_name}.is_public = #{connection.quoted_true}"
           if user.id
             group = role.anonymous? ? Group.anonymous : Group.non_member
@@ -222,7 +225,7 @@ class Project < ApplicationRecord
         end
       end
       user.project_ids_by_role.each do |role, project_ids|
-        if role.allowed_to?(permission) && project_ids.any?
+        if role.allowed_to?(permission, oauth_scope) && project_ids.any?
           statement_by_role[role] = "#{Project.table_name}.id IN (#{project_ids.join(',')})"
         end
       end
@@ -404,6 +407,21 @@ class Project < ApplicationRecord
 
   def archived?
     self.status == STATUS_ARCHIVED
+  end
+
+  # Atomically marks one or more projects (and all their descendants) as
+  # scheduled for deletion. Holds the nested-set lock and resolves the
+  # descendant set by id so a concurrent create/rename/move/destroy cannot
+  # shift lft/rgt out from under a stale cached range.
+  def self.mark_for_deletion(projects)
+    transaction do
+      order(:id).lock.ids
+      ids = Array(projects).flat_map do |p|
+        p.reload
+        p.self_and_descendants.pluck(:id)
+      end
+      where(id: ids).update_all(status: STATUS_SCHEDULED_FOR_DELETION)
+    end
   end
 
   def scheduled_for_deletion?
@@ -844,7 +862,7 @@ class Project < ApplicationRecord
           if user.admin?
             true
           else
-            default_member_role&.has_permission?(:select_project_publicity)
+            default_member_role&.allowed_to?(:select_project_publicity, user.oauth_scope)
           end
         else
           user.allowed_to?(:select_project_publicity, project)
@@ -860,7 +878,7 @@ class Project < ApplicationRecord
           if user.admin?
             true
           else
-            default_member_role&.has_permission?(:select_project_modules)
+            default_member_role&.allowed_to?(:select_project_modules, user.oauth_scope)
           end
         else
           user.allowed_to?(:select_project_modules, project)
@@ -870,7 +888,21 @@ class Project < ApplicationRecord
 
   safe_attributes(
     'inherit_members',
-    :if => lambda {|project, user| project.parent.nil? || project.parent.visible?(user)})
+    :if =>
+      lambda do |project, user|
+        next false unless project.parent.nil? || project.parent.visible?(user)
+
+        if project.new_record?
+          if user.admin?
+            true
+          else
+            default_member_role&.allowed_to?(:manage_members, user.oauth_scope)
+          end
+        else
+          user.allowed_to?(:manage_members, project)
+        end
+      end
+  )
 
   def safe_attributes=(attrs, user=User.current)
     if attrs.respond_to?(:to_unsafe_hash)

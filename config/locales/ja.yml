@@ -229,7 +229,7 @@ ja:
   mail_body_lost_password_validity: 'このリンクでパスワードを再設定できるのは1回だけです。ご注意ください。'
   mail_subject_register: "%{value} アカウント登録の確認"
   mail_body_register: 'アカウント登録を完了するには、以下のアドレスをクリックしてください:'
-  mail_body_account_information_external: "%{value} アカウントを使ってにログインできます。"
+  mail_body_account_information_external: "%{value} アカウントを使ってログインできます。"
   mail_body_account_information: アカウント情報
   mail_subject_account_activation_request: "%{value} アカウントの承認要求"
   mail_body_account_activation_request: "新しいユーザー %{value} が登録されました。このアカウントはあなたの承認待ちです："
@@ -1451,6 +1451,7 @@ ja:
   label_involved_principals: 作成者 / 直前担当者
   label_attachment_summary:
     zero: "%{filename}"
+    one: "%{filename} ほか%{count}件"
     other: "%{filename} ほか%{count}件"
   setting_wiki_tablesort_enabled: コンテンツ内テーブルの Tablesort (JavaScript) による並べ替え
   label_progressbar: 進捗バー

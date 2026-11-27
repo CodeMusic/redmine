@@ -4,6 +4,262 @@ Redmine - project management software
 Copyright (C) 2006-  Jean-Philippe Lang
 https://www.redmine.org/
 
+== 2026-11-01 v6.1.6
+
+=== [Accounts / authentication]
+
+* Defect #44654: OAuth API request returns 500 Internal Server Error for an inactive user
+* Defect #44673: "Lost password" function allows to set the same password again even if it was expired
+* Feature #44578: Invalidate sessions and autologin tokens when an email address is changed or deleted
+
+=== [Calendar]
+
+* Defect #44643: Versions are shown twice (start and due date) without any visual distinction in the calendar
+
+=== [Code cleanup/refactoring]
+
+* Patch #44653: Remove leftover development hosts from the OAuth redirect URI HTTPS exemption
+* Patch #44690: Add public/assets to svn:ignore
+
+=== [Email notifications]
+
+* Defect #44619: "File added" notification fails for Japanese users when exactly two files are added
+* Defect #44650: NoMethodError in issue update notification when bulk deleting a parent issue and its subtask
+
+=== [Gantt]
+
+* Defect #44694: Missing expand/collapse icons for Gantt projects with only subprojects
+
+=== [Issues]
+
+* Defect #44579: Attachments added in a single update may be listed in the wrong order in the issue history on PostgreSQL
+
+=== [News]
+
+* Defect #44361: Preview returns a 404 error on the cross-project news form
+
+=== [Performance]
+
+* Defect #44372: Chrome freezes for several minutes when opening pages with thousands of sortable items such as the custom fields list
+
+=== [Security]
+
+* Defect #44657: ReDoS in wiki macro argument parsing
+* Defect #44682: Reflected XSS in attachments#edit_all (unvalidated back_url)
+* Defect #44683: validate_back_url accepts URLs that browsers resolve to another host
+* Defect #44625: OAuth token scope is ignored in Project.allowed_to_condition
+* Defect #44644: OAuth token scopes are bypassed when creating projects
+
+=== [SCM]
+
+* Defect #44231: Mercurial repository support is broken with Mercurial 7.2 or later
+
+=== [Themes]
+
+* Defect #44240: Automatic asset precompilation (redmine_detect_update) fails to detect new assets whose files have older mtimes than the existing manifest
+
+=== [Time tracking]
+
+* Defect #44610: Spent time custom field value is deleted when a time entry is edited by a user who cannot see the field
+
+=== [Translations]
+
+* Patch #44573: Swedish translation update for 6.1-stable
+* Patch #44606: Italian translation update for 6.1-stable
+* Patch #44677: Extra space before colon in en.yml key setting_password_required_char_classes
+
+=== [UI]
+
+* Defect #44645: Gravatar images are rendered without width and height attributes
+
+== 2026-09-30 v6.1.5
+
+=== [Attachments]
+
+* Defect #44556: No error is shown when pasting an image after the limit of attachments at once is reached
+
+=== [Code cleanup/refactoring]
+
+* Defect #44438: DateCalculationTest is not run by `rails test`
+* Defect #44527: Stubs of initialize_ldap_con in UserTest have no effect
+* Patch #44392: Replace IO.read with File.read
+* Patch #44455: Fix tests that fail when the date changes during a test run
+
+=== [Database]
+
+* Defect #44375: Concurrency problem in project deletion / project marking for deletion
+
+=== [Documentation]
+
+* Patch #44413: Document that Redmine does not start on Ruby 3.3.0
+
+=== [Issues]
+
+* Defect #44560: Issue creation fails when the default assignee is no longer assignable
+
+=== [LDAP]
+
+* Defect #44526: 500 error when the LDAP server is unreachable on macOS 26.7
+
+=== [Performance]
+
+* Feature #44415: Reduce icon rendering time by caching sprite paths
+
+=== [Plugin API]
+
+* Defect #37686: Plugin migrations are skipped or fail due to stale cached versions when a plugin is migrated more than once in the same process
+
+=== [Projects]
+
+* Defect #44462: Project list rows show the context menu cursor although no context menu is available
+
+=== [Rails support]
+
+* Patch #44524: Update Rails to 7.2.4
+
+=== [Security]
+
+* Defect #44467: Private/invisible issue subjects leaked via REST API `include=children`
+* Defect #44468: Private project names + role assignments leaked via `GET /groups/<id>.json?include=memberships`
+
+=== [SCM]
+
+* Defect #27043: Subversion repositories with spaces in the root URL cause broken file and diff links on the revision page
+* Defect #44476: Fails to fetch revisions if a Git branch name contains a 40-character hexadecimal string
+
+=== [Translations]
+
+* Defect #44418: Fix typo in Japanese translation of mail_body_account_information_external
+
+== 2026-08-26 v6.1.4
+
+=== [Accounts / authentication]
+
+* Defect #44343: Deleting a user who has authorized an OAuth2 application fails with ActiveRecord::InvalidForeignKey
+* Defect #44360: Lost password page is unreachable by admins when two-factor authentication setup is required
+* Defect #44245: Password reset page exposes whether an email address is registered through different redirect behavior
+
+=== [Administration]
+
+* Defect #44273: Applications item is not highlighted in the administration menu
+
+=== [Attachments]
+
+* Defect #44216: Backport uploading files with excessively long extensions may fail
+
+=== [Code cleanup/refactoring]
+
+* Patch #44330: Convert CRLF line endings to LF in three test fixture files
+
+=== [Documentation]
+
+* Patch #44232: Document Ghostscript as an optional dependency in doc/INSTALL
+
+=== [Email notifications]
+
+* Defect #44220: Backport password reset security notification does not include IP address
+
+=== [Issues]
+
+* Defect #44258: Deleting an issue journal (note) shifts #note-N anchors of later journals, breaking existing links
+
+=== [Permissions and roles]
+
+* Patch #44328: Reading issue categories should be granted by view_issues, not manage_categories
+
+=== [Rails support]
+
+* Patch #44304: Update Rails to 7.2.3.2
+
+=== [SCM]
+
+* Defect #44223: Setup Subversion and Mercurial on GitHub Actions
+* Defect #44354: GitAdapterTest#test_diff_path_invalid fails with Git 2.55.0
+
+=== [Security]
+
+* Patch #44371: Filter key parameter from logging
+* Defect #44249: API requests can affect a user's session and circumvent security policies
+* Defect #44308: Stored XSS in Redmine Textile Formatter via <notextile> Tag-Restoration ("Frankenstein tag")
+* Defect #44309: Nested issue-relations endpoints bypass source issue visibility
+* Defect #44310: Child project inherit_members updates bypass member-management authorization
+
+=== [Text formatting]
+
+* Defect #13723: Collapse doesn't work with section edit link
+
+=== [Translations]
+
+* Defect #44291: Fix typos and inconsistent "e-mail" spelling in Czech translation
+
+=== [UI]
+
+* Defect #44221: "Selected Columns" checkbox does not enable or disable the column lists on the new Gantt query form
+
+== 2026-06-15 v6.1.3
+
+=== [Code cleanup/refactoring]
+
+* Defect #43985: Flaky IssuesSystemTest caused by `!page.has_css?`
+* Defect #44010: Too much INFO log of asset paths when starting Rails
+* Defect #44072: OauthProviderSystemTest#test_application_creation_and_authorization fails randomly
+* Patch #44073: TimeEntryTest#test_should_not_accept_closed_issue fails randomly depending on locale
+
+=== [Documentation]
+
+* Defect #43906: Wiki help does not display localized content for locales with a region subtag
+* Defect #43920: German and Tamil CommonMark wiki help pages lack the Alerts section
+* Patch #43447: Update INSTALL document to mention additional_environment.rb
+* Patch #43896: Remove obsolete db:migrate:upgrade_plugin_migrations step from doc/UPGRADING
+* Patch #43897: Use `bin/rails` instead of `rake` in documentation
+* Patch #43929: German translation for Alerts section on CommonMark wiki help page
+* Patch #43930: Add blockquote formatting in CommonMark wiki help pages
+
+=== [Issues]
+
+* Defect #44042: Watchers section in the sidebar is incorrectly updated when watching a subtasks or related issue via context menu
+
+=== [Projects]
+
+* Defect #43910: Projects with the identifiers "autocomplete" or "bulk_destroy" cannot perform some operations
+
+=== [REST API]
+
+* Defect #43698: ArgumentError occurs on /oauth/authorize when REST API is disabled
+
+=== [Rails support]
+
+* Patch #43909: Update Rails to 7.2.3.1
+
+=== [SCM]
+
+* Defect #43964: `IconsHelper#scm_change_icon` ignores passed options
+* Patch #43966: Tighten SVN repository URL validation
+
+=== [Security]
+
+* Patch #43986: Improve the `config.filter_parameters` setting
+* Defect #43951: Bulk attachment download bypasses View files permission for project/version attachments
+* Defect #44109: PreAuth leak name of private Projects
+* Defect #44118: Any project member with add_issue_notes permission can add notes to private issues they cannot view, via the MailHandler reply dispatch
+* Defect #44138: Stored XSS in Textile formatter due to restore_redmine_links
+* Defect #44145: PostScript execution in Redmine::Thumbnail.generate via %% DSC-comment prefix
+* Defect #44146: Time-entry API hidden custom-field leak
+* Defect #44174: OAuth scope enforcement bypass in user account
+
+=== [Translations]
+
+* Defect #43921: Tamil CommonMark help page incorrectly translates CSS property names
+* Patch #43922: Japanese translation update for `recent_pages` macro help on `project` and `include_subprojects` options
+* Patch #44005: Fix French translation of label_auto_watch_on_issue_created
+
+=== [UI]
+
+* Defect #43984: Current page background in pagination overflows its border
+* Defect #44069: Remove redundant underline from abbr elements
+* Defect #44127: Replace legacy group avatar icon with SVG
+* Defect #44170: Toggling between board and list in projects query do not work properly
+
 == 2026-03-16 v6.1.2
 
 === [Calendar]

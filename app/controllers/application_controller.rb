@@ -61,7 +61,7 @@ class ApplicationController < ActionController::Base
     end
   end
 
-  before_action :session_expiration, :user_setup, :check_if_login_required, :set_localization, :check_password_change, :check_twofa_activation
+  before_action :api_session, :session_expiration, :user_setup, :check_if_login_required, :set_localization, :check_password_change, :check_twofa_activation
   after_action :record_project_usage
 
   rescue_from ::Unauthorized, :with => :deny_access
@@ -72,6 +72,19 @@ class ApplicationController < ActionController::Base
   helper Redmine::MenuManager::MenuHelper
 
   include Redmine::SudoMode::Controller
+
+  def api_session
+    return unless api_request?
+
+    # For an API request, we don't want to use the existing session of a user
+    # (if present). Thus, we setup a "null session", i.e. an empty transient
+    # session which is not persisted anywhere and is not tied to the "real" user
+    # session.
+    #
+    # We also setup an empty cookie store for the request duration which does
+    # not persist any new cookies.
+    ActionController::RequestForgeryProtection::ProtectionMethods::NullSession.new(self).handle_unverified_request
+  end
 
   def session_expiration
     if session[:user_id] && Rails.application.config.redmine_verify_sessions != false
@@ -97,6 +110,13 @@ class ApplicationController < ActionController::Base
     if user.must_activate_twofa?
       session[:must_activate_twofa] = '1'
     end
+  end
+
+  # Issues a new session token after the session tokens of the current user
+  # were deleted, so that the current session stays valid.
+  # API requests do not use the session and thus do not need a token.
+  def renew_session_token
+    session[:tk] = User.current.generate_session_token unless api_request?
   end
 
   def user_setup
@@ -135,7 +155,7 @@ class ApplicationController < ActionController::Base
         # Oauth
         if access_token.accessible?
           user = User.active.find_by_id(access_token.resource_owner_id)
-          user.oauth_scope = access_token.scopes.all.map(&:to_sym)
+          user&.oauth_scope = access_token.scopes.all.map(&:to_sym)
         else
           doorkeeper_render_error
         end
@@ -507,7 +527,7 @@ class ApplicationController < ActionController::Base
   # Returns a validated URL string if back_url is a valid url for redirection,
   # otherwise false
   def validate_back_url(back_url)
-    return false if back_url.blank?
+    return false if back_url.blank? || !back_url.is_a?(String)
 
     if CGI.unescape(back_url).include?('..')
       return false
@@ -527,6 +547,12 @@ class ApplicationController < ActionController::Base
     end
 
     path = uri.to_s
+    # Browsers treat a backslash like a slash and remove ASCII tab and newline
+    # characters, so that a path like "/\example.com" points to another host
+    if /[\\\x00-\x1f]/.match?(path)
+      return false
+    end
+
     # Ensure that the remaining URL starts with a slash, followed by a
     # non-slash character or the end
     unless %r{\A/([^/]|\z)}.match?(path)

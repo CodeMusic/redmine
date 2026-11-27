@@ -45,7 +45,7 @@ class AvatarsHelperTest < Redmine::HelperTest
   def test_avatar_with_group
     avatar_tag = avatar(Group.first)
 
-    assert_match %r{src="/assets/group(-\w+)?.png"}, avatar_tag
+    assert_match %r{src="/assets/group(-\w+)?.svg"}, avatar_tag
     assert_match 'class="group-avatar avatar"', avatar_tag
   end
 
@@ -60,6 +60,7 @@ class AvatarsHelperTest < Redmine::HelperTest
 
   def test_avatar_with_size_option
     assert_include 'size=24', avatar('jsmith <jsmith@somenet.foo>', :size => 24)
+    assert_include 'width="24" height="24"', avatar('jsmith <jsmith@somenet.foo>', :size => 24)
     assert_include 'width="24" height="24"', avatar(User.anonymous, :size => 24)
   end
 

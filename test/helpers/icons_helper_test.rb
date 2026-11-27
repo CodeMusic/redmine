@@ -144,6 +144,17 @@ class IconsHelperTest < Redmine::HelperTest
     assert_match expected, icon
   end
 
+  def test_sprite_icon_should_resolve_each_sprite_path_once
+    expects(:asset_path).with('icons.svg').once.returns('/assets/icons-abc.svg')
+    expects(:asset_path).with('custom.svg').once.returns('/assets/custom.svg')
+
+    3.times { sprite_icon('edit') }
+    2.times { sprite_icon('edit', sprite: 'custom') }
+
+    assert_match %r{href="/assets/icons-abc.svg#icon--edit"}, sprite_icon('edit')
+    assert_match %r{href="/assets/custom.svg#icon--edit"}, sprite_icon('edit', sprite: 'custom')
+  end
+
   def test_sprite_icon_should_return_svg_with_custom_sprite
     expected = %r{<svg class="s18 icon-svg" aria-hidden="true"><use href="/assets/custom.svg#icon--edit"></use></svg>$}
     icon = sprite_icon('edit', sprite: 'custom')
@@ -218,5 +229,11 @@ class IconsHelperTest < Redmine::HelperTest
 
   def test_icon_for_mime_type_should_return_generic_file_icon_for_unknown_mime_types
     assert_equal 'file', icon_for_mime_type('unknown-type')
+  end
+
+  def test_scm_change_icon_should_set_default_size
+    expected = %r{<svg class="s14 icon-svg" aria-hidden="true"><use href="/assets/icons-\w+.svg#icon--add"></use></svg><span class="icon-label hidden">Added</span>}
+
+    assert_match expected, scm_change_icon('A', 'Added', icon_only: true)
   end
 end

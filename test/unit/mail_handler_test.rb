@@ -887,7 +887,7 @@ class MailHandlerTest < ActiveSupport::TestCase
       "Auto-Submitted: auto-generated",
       'X-Autoreply: yes'
     ].each do |header|
-      raw = IO.read(File.join(FIXTURES_PATH, 'ticket_on_given_project.eml'))
+      raw = File.read(File.join(FIXTURES_PATH, 'ticket_on_given_project.eml'))
       raw = header + "\n" + raw
 
       assert_no_difference 'Issue.count' do
@@ -900,7 +900,7 @@ class MailHandlerTest < ActiveSupport::TestCase
     [
       "Auto-Submitted: auto-forwarded"
     ].each do |header|
-      raw = IO.read(File.join(FIXTURES_PATH, 'ticket_on_given_project.eml'))
+      raw = File.read(File.join(FIXTURES_PATH, 'ticket_on_given_project.eml'))
       raw = header + "\n" + raw
 
       assert_difference 'Issue.count', 1 do
@@ -1083,6 +1083,26 @@ class MailHandlerTest < ActiveSupport::TestCase
     assert_no_difference 'Issue.count' do
       assert_no_difference 'Journal.count' do
         assert_not submit_email('ticket_reply_with_status.eml')
+      end
+    end
+  end
+
+  def test_reply_to_a_non_visible_issue
+    role = Role.find_by_name('Developer')
+    role.remove_permission! :view_issues
+
+    issue = Issue.find(4)
+    user = User.find_by_login('jsmith')
+
+    assert_not issue.visible?(user)
+
+    assert_no_difference 'Issue.count' do
+      assert_no_difference 'Journal.count' do
+        journal = submit_email('ticket_reply.eml') do |email|
+          email.sub! %r{^From:.*$}, "From: <#{user.mail}>"
+          email.sub! %r{^In-Reply-To:.*$}, "In-Reply-To: <redmine.issue-#{issue.id}.20060719210421@osiris>"
+        end
+        assert_not journal
       end
     end
   end
@@ -1453,7 +1473,7 @@ class MailHandlerTest < ActiveSupport::TestCase
   private
 
   def submit_email(filename, options={})
-    raw = IO.read(File.join(FIXTURES_PATH, filename))
+    raw = File.read(File.join(FIXTURES_PATH, filename))
     yield raw if block_given?
     MailHandler.receive(raw, options)
   end

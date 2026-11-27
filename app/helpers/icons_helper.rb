@@ -79,7 +79,7 @@ module IconsHelper
     sprite_icon(icon_name, **)
   end
 
-  def scm_change_icon(action, name, **options)
+  def scm_change_icon(action, name, **)
     icon_name = case action
                 when 'A'
                   "add"
@@ -88,7 +88,7 @@ module IconsHelper
                 else
                   "circle-dot-filled"
                 end
-    sprite_icon(icon_name, name, size: 14)
+    sprite_icon(icon_name, name, size: 14, **)
   end
 
   def notice_icon(type, **)
@@ -110,9 +110,14 @@ module IconsHelper
     css_classes += " #{css_class}" unless css_class.nil?
     css_classes += " icon-rtl" if rtl
 
+    # Resolve each sprite path only once per request: asset_path is not
+    # cheap and this helper runs for every icon on a page
+    @sprite_asset_paths ||= {}
+    path = @sprite_asset_paths[sprite] ||= asset_path(sprite)
+
     content_tag(
       :svg,
-      content_tag(:use, '', { 'href' => "#{asset_path(sprite)}#icon--#{icon_name}" }),
+      content_tag(:use, '', { 'href' => "#{path}#icon--#{icon_name}" }),
       class: css_classes,
       aria: {
         hidden: true
